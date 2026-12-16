@@ -2,48 +2,30 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'content.dart';
+import 'motion.dart';
+import 'phones.dart';
+import 'theme.dart';
 
 void main() => runApp(const PortfolioApp());
-
-const _bg = Color(0xFF0B1020);
-const _surface = Color(0xFF131A2E);
-const _line = Color(0xFF242E4A);
-const _text = Color(0xFFE8ECF8);
-const _muted = Color(0xFF9AA4C2);
-const _accent = Color(0xFF4F7BFF);
-const _accent2 = Color(0xFF22C1A4);
 
 class PortfolioApp extends StatelessWidget {
   const PortfolioApp({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      title: '${Profile.name} — ${Profile.title}',
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        useMaterial3: true,
-        brightness: Brightness.dark,
-        scaffoldBackgroundColor: _bg,
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: _accent,
-          brightness: Brightness.dark,
-        ).copyWith(surface: _surface, primary: _accent),
-        textTheme: ThemeData.dark().textTheme.apply(
-              bodyColor: _text,
-              displayColor: _text,
-            ),
-      ),
-      home: const HomePage(),
-    );
-  }
+  Widget build(BuildContext context) => MaterialApp(
+        title: '${Profile.name} — ${Profile.title}',
+        debugShowCheckedModeBanner: false,
+        theme: buildTheme(),
+        home: const HomePage(),
+      );
 }
 
 Future<void> _open(String url) async {
   // Relative links (like cv.pdf) resolve against the site's own address.
-  final uri = Uri.base.resolve(url);
-  await launchUrl(uri, mode: LaunchMode.externalApplication);
+  await launchUrl(Uri.base.resolve(url), mode: LaunchMode.externalApplication);
 }
+
+double _gutter(double width) => width < phoneBreak ? 20 : 32;
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -53,6 +35,7 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> {
+  final _scroll = ScrollController();
   final _keys = {
     'Work': GlobalKey(),
     'Experience': GlobalKey(),
@@ -61,210 +44,315 @@ class _HomePageState extends State<HomePage> {
   };
 
   void _go(String section) {
-    final ctx = _keys[section]?.currentContext;
-    if (ctx != null) {
-      Scrollable.ensureVisible(
-        ctx,
-        duration: const Duration(milliseconds: 500),
-        curve: Curves.easeInOutCubic,
-      );
+    final target = _keys[section]?.currentContext;
+    if (target != null) {
+      Scrollable.ensureVisible(target,
+          duration: const Duration(milliseconds: 700), curve: Curves.easeInOutCubic);
     }
   }
 
   @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final width = MediaQuery.sizeOf(context).width;
     return Scaffold(
-      body: LayoutBuilder(builder: (context, c) {
-        final wide = c.maxWidth >= 900;
-        return CustomScrollView(slivers: [
-          SliverAppBar(
-            pinned: true,
-            backgroundColor: _bg.withValues(alpha: 0.92),
-            surfaceTintColor: Colors.transparent,
-            titleSpacing: 24,
-            title: const _Logo(),
-            actions: [
-              if (wide)
-                for (final s in _keys.keys)
-                  TextButton(
-                    onPressed: () => _go(s),
-                    child: Text(s, style: const TextStyle(color: _muted)),
-                  ),
-              Padding(
-                padding: const EdgeInsets.only(right: 20, left: 8),
-                child: FilledButton(
-                  onPressed: () => _open(Profile.cvUrl),
-                  child: const Text('Download CV'),
+      body: Column(children: [
+        _NavBar(sections: _keys.keys.toList(), onGo: _go, scroll: _scroll),
+        Expanded(
+          child: SingleChildScrollView(
+            controller: _scroll,
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              _Band(child: _Hero(onWork: () => _go('Work'), onContact: () => _go('Contact'))),
+              const _Centered(child: _Stats()),
+              _Centered(
+                child: _Section(key: _keys['Work'], title: 'Featured work', child: const _Featured()),
+              ),
+              _Centered(
+                child: _Section(
+                  title: 'Live on the stores',
+                  subtitle: 'Client apps I build, maintain and release.',
+                  child: _Grid(projects: storeApps),
                 ),
               ),
-            ],
-          ),
-          SliverToBoxAdapter(
-            child: _Page(children: [
-              _Hero(wide: wide, onWork: () => _go('Work'), onContact: () => _go('Contact')),
-              const SizedBox(height: 40),
-              _Stats(wide: wide),
-              const SizedBox(height: 72),
-              _Section(key: _keys['Work'], title: 'Featured work', child: _Featured(wide: wide)),
-              const SizedBox(height: 56),
-              _Section(
-                title: 'Live on the stores',
-                subtitle: 'Client apps I build, maintain and release.',
-                child: _Grid(projects: storeApps, wide: wide),
+              _Centered(child: _Section(title: 'More projects', child: _Grid(projects: otherProjects))),
+              _Centered(
+                child: _Section(
+                    key: _keys['Experience'], title: 'Experience', child: const _Experience()),
               ),
-              const SizedBox(height: 56),
-              _Section(title: 'More projects', child: _Grid(projects: otherProjects, wide: wide)),
-              const SizedBox(height: 72),
-              _Section(key: _keys['Experience'], title: 'Experience', child: const _Experience()),
-              const SizedBox(height: 72),
-              _Section(key: _keys['Skills'], title: 'Skills', child: const _Skills()),
-              const SizedBox(height: 72),
-              _Contact(key: _keys['Contact']),
-              const SizedBox(height: 40),
+              _Centered(
+                child: _Section(key: _keys['Skills'], title: 'Skills', child: const _Skills()),
+              ),
+              SizedBox(height: width < phoneBreak ? 56 : 96),
+              _Band(key: _keys['Contact'], child: const _Contact()),
             ]),
           ),
-        ]);
-      }),
+        ),
+      ]),
     );
   }
 }
 
-class _Logo extends StatelessWidget {
-  const _Logo();
+/// Top bar with a thin line showing how far down the page you are.
+class _NavBar extends StatelessWidget {
+  const _NavBar({required this.sections, required this.onGo, required this.scroll});
+  final List<String> sections;
+  final void Function(String) onGo;
+  final ScrollController scroll;
 
   @override
   Widget build(BuildContext context) {
-    return Row(mainAxisSize: MainAxisSize.min, children: [
-      Container(
-        width: 34,
-        height: 34,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(10),
-          gradient: const LinearGradient(colors: [_accent, _accent2]),
-        ),
-        child: const Text('AN',
-            style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: Colors.white)),
-      ),
-      const SizedBox(width: 10),
-      const Text(Profile.name, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
-    ]);
-  }
-}
-
-class _Page extends StatelessWidget {
-  const _Page({required this.children});
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 1120),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: children),
-        ),
+    final width = MediaQuery.sizeOf(context).width;
+    final wide = width >= desktopBreak;
+    return Material(
+      color: cobalt,
+      child: SafeArea(
+        bottom: false,
+        child: Column(children: [
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: _gutter(width), vertical: 12),
+            child: Row(children: [
+              Expanded(
+                child: Text(width < 420 ? 'A. Nazeh' : Profile.name,
+                    overflow: TextOverflow.ellipsis, style: display(20, color: Colors.white)),
+              ),
+              if (wide)
+                for (final s in sections)
+                  TextButton(
+                    onPressed: () => onGo(s),
+                    child: Text(s, style: body(15, color: Colors.white)),
+                  ),
+              const SizedBox(width: 8),
+              FilledButton(
+                style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: cobalt),
+                onPressed: () => _open(Profile.cvUrl),
+                child: const Text('Download CV'),
+              ),
+              if (!wide)
+                PopupMenuButton<String>(
+                  tooltip: 'Menu',
+                  icon: const Icon(Icons.menu, color: Colors.white),
+                  onSelected: onGo,
+                  itemBuilder: (_) =>
+                      [for (final s in sections) PopupMenuItem(value: s, child: Text(s))],
+                ),
+            ]),
+          ),
+          AnimatedBuilder(
+            animation: scroll,
+            builder: (_, __) {
+              var progress = 0.0;
+              if (scroll.hasClients && scroll.position.hasContentDimensions) {
+                final max = scroll.position.maxScrollExtent;
+                if (max > 0) progress = (scroll.offset / max).clamp(0.0, 1.0);
+              }
+              return Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: FractionallySizedBox(
+                  widthFactor: progress,
+                  child: Container(height: 3, color: live),
+                ),
+              );
+            },
+          ),
+        ]),
       ),
     );
   }
+}
+
+class _Centered extends StatelessWidget {
+  const _Centered({required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 1140),
+          child: Padding(
+            padding:
+                EdgeInsets.symmetric(horizontal: _gutter(MediaQuery.sizeOf(context).width)),
+            child: SizedBox(width: double.infinity, child: child),
+          ),
+        ),
+      );
+}
+
+class _Band extends StatelessWidget {
+  const _Band({super.key, required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) =>
+      ColoredBox(color: cobalt, child: _Centered(child: child));
 }
 
 class _Hero extends StatelessWidget {
-  const _Hero({required this.wide, required this.onWork, required this.onContact});
-  final bool wide;
+  const _Hero({required this.onWork, required this.onContact});
   final VoidCallback onWork;
   final VoidCallback onContact;
 
   @override
   Widget build(BuildContext context) {
+    final width = MediaQuery.sizeOf(context).width;
+    final wide = width >= desktopBreak;
+    final nameSize = width < phoneBreak ? 46.0 : (wide ? 80.0 : 68.0);
+
     final text = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-        decoration: BoxDecoration(
-          color: _accent2.withValues(alpha: 0.12),
-          borderRadius: BorderRadius.circular(999),
-          border: Border.all(color: _accent2.withValues(alpha: 0.35)),
+      Rise(child: Text(Profile.name, style: display(nameSize, color: Colors.white))),
+      const SizedBox(height: 14),
+      Rise(
+        delay: 120,
+        child: Text(Profile.title, style: display(width < phoneBreak ? 22 : 28, color: live)),
+      ),
+      const SizedBox(height: 18),
+      Rise(
+        delay: 220,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 540),
+          child: Text(Profile.headline, style: body(17, color: Colors.white)),
         ),
-        child: const Row(mainAxisSize: MainAxisSize.min, children: [
-          Icon(Icons.circle, size: 8, color: _accent2),
-          SizedBox(width: 8),
-          Text('Open to new opportunities', style: TextStyle(color: _accent2, fontSize: 13)),
+      ),
+      const SizedBox(height: 16),
+      Rise(
+        delay: 300,
+        child: Row(children: [
+          const _Pulse(),
+          const SizedBox(width: 10),
+          Flexible(
+            child: Text('Open to new opportunities. ${Profile.location}',
+                style: body(14, color: Colors.white)),
+          ),
         ]),
       ),
-      const SizedBox(height: 20),
-      Text(Profile.title,
-          style: TextStyle(
-              fontSize: wide ? 56 : 38, fontWeight: FontWeight.w800, height: 1.05, letterSpacing: -1)),
-      const SizedBox(height: 18),
-      ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 620),
-        child: Text(Profile.headline,
-            style: TextStyle(fontSize: wide ? 19 : 16, color: _muted, height: 1.5)),
-      ),
-      const SizedBox(height: 10),
-      const Text(Profile.location, style: TextStyle(color: _muted, fontSize: 14)),
       const SizedBox(height: 28),
-      Wrap(spacing: 12, runSpacing: 12, children: [
-        FilledButton.icon(
-          onPressed: onWork,
-          icon: const Icon(Icons.arrow_downward, size: 18),
-          label: const Text('See my work'),
-        ),
-        OutlinedButton.icon(
-          onPressed: onContact,
-          icon: const Icon(Icons.mail_outline, size: 18),
-          label: const Text('Contact me'),
-        ),
-      ]),
+      Rise(
+        delay: 380,
+        child: Wrap(spacing: 12, runSpacing: 12, children: [
+          FilledButton(
+            style: FilledButton.styleFrom(
+                backgroundColor: live, foregroundColor: ink, padding: const EdgeInsets.all(20)),
+            onPressed: onWork,
+            child: const Text('See my work'),
+          ),
+          OutlinedButton(
+            style: OutlinedButton.styleFrom(
+                foregroundColor: Colors.white,
+                side: const BorderSide(color: Colors.white54),
+                padding: const EdgeInsets.all(20)),
+            onPressed: onContact,
+            child: const Text('Contact me'),
+          ),
+        ]),
+      ),
     ]);
 
-    final phone = _PhoneFrame(asset: featured.shots.first.asset, width: 250);
+    const deck = Rise(delay: 250, child: PhoneDeck(shots: _heroShots));
 
     return Padding(
-      padding: EdgeInsets.only(top: wide ? 72 : 32),
+      padding: EdgeInsets.symmetric(vertical: wide ? 72 : 40),
       child: wide
-          ? Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
-              Expanded(child: text),
-              const SizedBox(width: 40),
-              phone,
+          ? Row(children: [
+              Expanded(flex: 11, child: text),
+              const SizedBox(width: 32),
+              const Expanded(flex: 10, child: deck),
             ])
-          : text,
+          : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              text,
+              const SizedBox(height: 40),
+              deck,
+            ]),
     );
   }
 }
 
+const _heroShots = <Shot>[
+  Shot('assets/screens/call_incall.png', 'Video calls'),
+  Shot('assets/screens/chat_conversation.png', 'Chat in Arabic and English'),
+  Shot('assets/screens/mail_compose.png', 'Mail compose'),
+  Shot('assets/screens/mail_settings_ar.png', 'Right-to-left Arabic'),
+  Shot('assets/screens/assistant_settings.png', 'AI assistant'),
+];
+
+class _Pulse extends StatefulWidget {
+  const _Pulse();
+
+  @override
+  State<_Pulse> createState() => _PulseState();
+}
+
+class _PulseState extends State<_Pulse> with SingleTickerProviderStateMixin {
+  late final _c = AnimationController(vsync: this, duration: const Duration(seconds: 2));
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    reduceMotion(context) ? _c.stop() : _c.repeat();
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+        animation: _c,
+        builder: (_, __) => Container(
+          width: 10,
+          height: 10,
+          decoration: BoxDecoration(
+            color: live,
+            shape: BoxShape.circle,
+            boxShadow: [
+              BoxShadow(color: live.withValues(alpha: 1 - _c.value), spreadRadius: 9 * _c.value),
+            ],
+          ),
+        ),
+      );
+}
+
+/// Numbers that count up the first time they are seen.
 class _Stats extends StatelessWidget {
-  const _Stats({required this.wide});
-  final bool wide;
+  const _Stats();
 
   @override
   Widget build(BuildContext context) {
-    return Wrap(
-      spacing: 16,
-      runSpacing: 16,
-      children: [
-        for (final s in stats)
-          Container(
-            width: wide ? 250 : (MediaQuery.sizeOf(context).width - 64) / 2,
-            padding: const EdgeInsets.all(20),
-            decoration: _card(),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(s.value, style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w800, color: _accent)),
-              const SizedBox(height: 4),
-              Text(s.label, style: const TextStyle(color: _muted)),
-            ]),
-          ),
-      ],
+    return Padding(
+      padding: const EdgeInsets.only(top: 48),
+      child: LayoutBuilder(builder: (context, c) {
+        final cols = c.maxWidth >= 800 ? 4 : 2;
+        final w = (c.maxWidth - (cols - 1) * 24) / cols;
+        return Wrap(spacing: 24, runSpacing: 28, children: [
+          for (final s in stats)
+            SizedBox(
+              width: w,
+              child: Reveal(
+                duration: 1400,
+                builder: (_, t) =>
+                    Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(_count(s.value, t), style: display(48, color: cobalt)),
+                  Text(s.label, style: body(15, color: muted)),
+                ]),
+              ),
+            ),
+        ]);
+      }),
     );
   }
-}
 
-BoxDecoration _card() => BoxDecoration(
-      color: _surface,
-      borderRadius: BorderRadius.circular(18),
-      border: Border.all(color: _line),
-    );
+  static String _count(String value, double t) {
+    final target = int.parse(value.replaceAll(RegExp(r'[^0-9]'), ''));
+    final now = (target * t).round().toString();
+    final grouped = now.replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => ',');
+    return value.endsWith('+') ? '$grouped+' : grouped;
+  }
+}
 
 class _Section extends StatelessWidget {
   const _Section({super.key, required this.title, this.subtitle, required this.child});
@@ -274,180 +362,120 @@ class _Section extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(title, style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w800)),
-      if (subtitle != null) ...[
-        const SizedBox(height: 6),
-        Text(subtitle!, style: const TextStyle(color: _muted, fontSize: 16)),
-      ],
-      const SizedBox(height: 24),
-      child,
-    ]);
+    final small = MediaQuery.sizeOf(context).width < phoneBreak;
+    return Padding(
+      padding: EdgeInsets.only(top: small ? 64 : 104),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Rise(child: Text(title, style: display(small ? 32 : 44))),
+        if (subtitle != null) ...[
+          const SizedBox(height: 8),
+          Text(subtitle!, style: body(16, color: muted)),
+        ],
+        const SizedBox(height: 28),
+        child,
+      ]),
+    );
   }
 }
 
 class _Featured extends StatelessWidget {
-  const _Featured({required this.wide});
-  final bool wide;
+  const _Featured();
 
   @override
   Widget build(BuildContext context) {
-    final p = featured;
-    return Container(
-      padding: const EdgeInsets.all(28),
-      decoration: _card(),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(p.name, style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
-        const SizedBox(height: 4),
-        Text(p.kind, style: const TextStyle(color: _accent2, fontWeight: FontWeight.w600)),
-        const SizedBox(height: 14),
-        Text(p.summary, style: const TextStyle(color: _muted, fontSize: 16, height: 1.5)),
-        const SizedBox(height: 22),
-        SizedBox(
-          height: 500,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            itemCount: p.shots.length,
-            separatorBuilder: (_, __) => const SizedBox(width: 18),
-            itemBuilder: (_, i) => Column(children: [
-              _PhoneFrame(asset: p.shots[i].asset, width: 210),
-              const SizedBox(height: 10),
-              Text(p.shots[i].caption, style: const TextStyle(color: _muted, fontSize: 13)),
-            ]),
-          ),
-        ),
-        const SizedBox(height: 22),
-        for (final h in p.highlights) _Bullet(h),
-        const SizedBox(height: 16),
-        _Tags(p.stack),
-        if (p.link != null) ...[
-          const SizedBox(height: 20),
-          OutlinedButton.icon(
-            onPressed: () => _open(p.link!),
-            icon: const Icon(Icons.open_in_new, size: 18),
-            label: Text(p.linkLabel ?? 'Open'),
-          ),
-        ],
-      ]),
-    );
-  }
-}
-
-class _PhoneFrame extends StatelessWidget {
-  const _PhoneFrame({required this.asset, required this.width});
-  final String asset;
-  final double width;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: width,
-      padding: const EdgeInsets.all(6),
-      decoration: BoxDecoration(
-        color: const Color(0xFF05070F),
-        borderRadius: BorderRadius.circular(30),
-        border: Border.all(color: _line, width: 1.5),
-        boxShadow: [
-          BoxShadow(color: _accent.withValues(alpha: 0.18), blurRadius: 40, offset: const Offset(0, 16)),
-        ],
+    const p = featured;
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(p.name, style: display(28, color: cobalt)),
+      const SizedBox(height: 4),
+      Text(p.kind, style: body(15, color: muted, weight: FontWeight.w600)),
+      const SizedBox(height: 12),
+      ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 720),
+        child: Text(p.summary, style: body(17)),
       ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(24),
-        child: Image.asset(asset, fit: BoxFit.cover, filterQuality: FilterQuality.medium),
-      ),
-    );
-  }
-}
-
-class _Bullet extends StatelessWidget {
-  const _Bullet(this.text);
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Padding(
-          padding: EdgeInsets.only(top: 7, right: 10),
-          child: Icon(Icons.circle, size: 7, color: _accent),
+      const SizedBox(height: 16),
+      Gallery(shots: p.shots),
+      const SizedBox(height: 24),
+      LayoutBuilder(builder: (context, c) {
+        final w = c.maxWidth >= 800 ? (c.maxWidth - 32) / 2 : c.maxWidth;
+        return Wrap(spacing: 32, runSpacing: 8, children: [
+          for (final h in p.highlights) SizedBox(width: w, child: Rise(child: _Bullet(h))),
+        ]);
+      }),
+      const SizedBox(height: 16),
+      _Tags(p.stack),
+      if (p.link != null) ...[
+        const SizedBox(height: 24),
+        FilledButton.icon(
+          onPressed: () => _open(p.link!),
+          icon: const Icon(Icons.open_in_new, size: 18),
+          label: const Text('Open on Google Play'),
         ),
-        Expanded(child: Text(text, style: const TextStyle(height: 1.5, fontSize: 15))),
-      ]),
-    );
-  }
-}
-
-class _Tags extends StatelessWidget {
-  const _Tags(this.tags);
-  final List<String> tags;
-
-  @override
-  Widget build(BuildContext context) {
-    return Wrap(spacing: 8, runSpacing: 8, children: [
-      for (final t in tags)
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-          decoration: BoxDecoration(
-            color: _accent.withValues(alpha: 0.12),
-            borderRadius: BorderRadius.circular(999),
-          ),
-          child: Text(t, style: const TextStyle(fontSize: 12.5, color: Color(0xFFB9C8FF))),
-        ),
+      ],
     ]);
   }
 }
 
 class _Grid extends StatelessWidget {
-  const _Grid({required this.projects, required this.wide});
+  const _Grid({required this.projects});
   final List<Project> projects;
-  final bool wide;
 
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(builder: (context, c) {
       final cols = c.maxWidth >= 900 ? 3 : (c.maxWidth >= 560 ? 2 : 1);
-      final w = (c.maxWidth - (cols - 1) * 16) / cols;
-      return Wrap(spacing: 16, runSpacing: 16, children: [
-        for (final p in projects) SizedBox(width: w, child: _ProjectCard(p)),
+      final w = (c.maxWidth - (cols - 1) * 20) / cols;
+      return Wrap(spacing: 20, runSpacing: 20, children: [
+        for (var i = 0; i < projects.length; i++)
+          SizedBox(width: w, child: Rise(delay: (i % cols) * 100, child: _Card(projects[i]))),
       ]);
     });
   }
 }
 
-class _ProjectCard extends StatelessWidget {
-  const _ProjectCard(this.p);
+class _Card extends StatelessWidget {
+  const _Card(this.p);
   final Project p;
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(22),
-      decoration: _card(),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(p.name, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700)),
-        const SizedBox(height: 4),
-        Text(p.kind, style: const TextStyle(color: _accent2, fontSize: 13, fontWeight: FontWeight.w600)),
-        const SizedBox(height: 10),
-        Text(p.summary, style: const TextStyle(color: _muted, height: 1.45)),
-        const SizedBox(height: 12),
-        for (final h in p.highlights) _Bullet(h),
-        const SizedBox(height: 6),
-        _Tags(p.stack),
-        if (p.link != null) ...[
-          const SizedBox(height: 14),
-          TextButton.icon(
-            style: TextButton.styleFrom(padding: EdgeInsets.zero),
-            onPressed: () => _open(p.link!),
-            icon: const Icon(Icons.open_in_new, size: 16),
-            label: Text(p.linkLabel ?? 'Open'),
+  Widget build(BuildContext context) => HoverLift(
+        builder: (hovered) => AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          padding: const EdgeInsets.all(24),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: hovered ? cobalt : line),
+            boxShadow: [
+              if (hovered)
+                const BoxShadow(color: Color(0x221B3FD6), blurRadius: 30, offset: Offset(0, 14)),
+            ],
           ),
-        ],
-      ]),
-    );
-  }
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(p.name, style: display(22)),
+            const SizedBox(height: 4),
+            Text(p.kind, style: body(13, color: cobalt, weight: FontWeight.w700)),
+            const SizedBox(height: 10),
+            Text(p.summary, style: body(15, color: muted)),
+            const SizedBox(height: 14),
+            for (final h in p.highlights) _Bullet(h),
+            const SizedBox(height: 6),
+            _Tags(p.stack),
+            if (p.link != null) ...[
+              const SizedBox(height: 14),
+              TextButton.icon(
+                style: TextButton.styleFrom(padding: EdgeInsets.zero),
+                onPressed: () => _open(p.link!),
+                icon: const Icon(Icons.open_in_new, size: 16),
+                label: Text(p.linkLabel ?? 'Open'),
+              ),
+            ],
+          ]),
+        ),
+      );
 }
 
+/// A timeline: the line draws itself as each job comes into view.
 class _Experience extends StatelessWidget {
   const _Experience();
 
@@ -455,25 +483,42 @@ class _Experience extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(children: [
       for (final j in jobs)
-        Container(
-          width: double.infinity,
-          margin: const EdgeInsets.only(bottom: 16),
-          padding: const EdgeInsets.all(24),
-          decoration: _card(),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              spacing: 16,
-              runSpacing: 4,
-              children: [
-                Text(j.role, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700)),
-                Text(j.period, style: const TextStyle(color: _muted)),
-              ],
+        Reveal(
+          duration: 900,
+          builder: (_, t) => Stack(children: [
+            PositionedDirectional(
+              start: 5,
+              top: 10,
+              bottom: 0,
+              child: FractionallySizedBox(
+                alignment: Alignment.topCenter,
+                heightFactor: t,
+                child: Container(width: 2, color: line),
+              ),
             ),
-            const SizedBox(height: 4),
-            Text(j.company, style: const TextStyle(color: _accent2, fontWeight: FontWeight.w600)),
-            const SizedBox(height: 14),
-            for (final p in j.points) _Bullet(p),
+            PositionedDirectional(
+              start: 0,
+              top: 8,
+              child: Container(
+                width: 12,
+                height: 12,
+                decoration: const BoxDecoration(color: cobalt, shape: BoxShape.circle),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsetsDirectional.only(start: 32, bottom: 40),
+              child: Opacity(
+                opacity: t,
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(j.role, style: display(22)),
+                  const SizedBox(height: 4),
+                  Text(j.company, style: body(15, color: cobalt, weight: FontWeight.w700)),
+                  Text(j.period, style: body(14, color: muted)),
+                  const SizedBox(height: 12),
+                  for (final point in j.points) _Bullet(point),
+                ]),
+              ),
+            ),
           ]),
         ),
     ]);
@@ -486,19 +531,25 @@ class _Skills extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(builder: (context, c) {
-      final cols = c.maxWidth >= 900 ? 3 : (c.maxWidth >= 560 ? 2 : 1);
-      final w = (c.maxWidth - (cols - 1) * 16) / cols;
-      return Wrap(spacing: 16, runSpacing: 16, children: [
+      final side = c.maxWidth >= 700;
+      return Column(children: [
         for (final e in skillGroups.entries)
-          Container(
-            width: w,
-            padding: const EdgeInsets.all(20),
-            decoration: _card(),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(e.key, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
-              const SizedBox(height: 12),
-              _Tags(e.value),
-            ]),
+          Rise(
+            child: Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(vertical: 18),
+              decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: line))),
+              child: side
+                  ? Row(children: [
+                      SizedBox(width: 220, child: Text(e.key, style: display(20))),
+                      Expanded(child: _Tags(e.value)),
+                    ])
+                  : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(e.key, style: display(20)),
+                      const SizedBox(height: 10),
+                      _Tags(e.value),
+                    ]),
+            ),
           ),
       ]);
     });
@@ -506,49 +557,82 @@ class _Skills extends StatelessWidget {
 }
 
 class _Contact extends StatelessWidget {
-  const _Contact({super.key});
+  const _Contact();
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(36),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(24),
-        gradient: LinearGradient(
-          colors: [_accent.withValues(alpha: 0.22), _accent2.withValues(alpha: 0.14)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        border: Border.all(color: _line),
-      ),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Text("Let's build something", style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800)),
-        const SizedBox(height: 8),
-        const Text('Open to senior Flutter roles, remote or in Cairo.',
-            style: TextStyle(color: _muted, fontSize: 16)),
-        const SizedBox(height: 22),
-        Wrap(spacing: 12, runSpacing: 12, children: [
-          FilledButton.icon(
-            onPressed: () => _open('mailto:${Profile.email}'),
-            icon: const Icon(Icons.mail_outline, size: 18),
-            label: const Text(Profile.email),
-          ),
-          OutlinedButton.icon(
-            onPressed: () => _open(Profile.linkedin),
-            icon: const Icon(Icons.work_outline, size: 18),
-            label: const Text('LinkedIn'),
-          ),
-          OutlinedButton.icon(
-            onPressed: () => _open(Profile.github),
-            icon: const Icon(Icons.code, size: 18),
-            label: const Text('GitHub'),
-          ),
+    final small = MediaQuery.sizeOf(context).width < phoneBreak;
+    final outline = OutlinedButton.styleFrom(
+        foregroundColor: Colors.white,
+        side: const BorderSide(color: Colors.white54),
+        padding: const EdgeInsets.all(20));
+    return Padding(
+      padding: EdgeInsets.symmetric(vertical: small ? 56 : 88),
+      child: Rise(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text("Let's build something", style: display(small ? 36 : 56, color: Colors.white)),
+          const SizedBox(height: 10),
+          Text('Open to senior Flutter roles, remote or in Cairo.',
+              style: body(17, color: Colors.white)),
+          const SizedBox(height: 28),
+          Wrap(spacing: 12, runSpacing: 12, children: [
+            FilledButton(
+              style: FilledButton.styleFrom(
+                  backgroundColor: live, foregroundColor: ink, padding: const EdgeInsets.all(20)),
+              onPressed: () => _open('mailto:${Profile.email}'),
+              child: const Text('Email me'),
+            ),
+            OutlinedButton(
+                style: outline,
+                onPressed: () => _open(Profile.linkedin),
+                child: const Text('LinkedIn')),
+            OutlinedButton(
+                style: outline,
+                onPressed: () => _open(Profile.github),
+                child: const Text('GitHub')),
+          ]),
+          const SizedBox(height: 16),
+          SelectableText(Profile.email, style: body(15, color: Colors.white)),
+          const SizedBox(height: 32),
+          Text('© ${DateTime.now().year} ${Profile.name}. Built with Flutter Web.',
+              style: body(13, color: Colors.white70)),
         ]),
-        const SizedBox(height: 28),
-        Text('© ${DateTime.now().year} ${Profile.name} · Built with Flutter Web',
-            style: const TextStyle(color: _muted, fontSize: 13)),
-      ]),
+      ),
     );
   }
+}
+
+class _Bullet extends StatelessWidget {
+  const _Bullet(this.text);
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Padding(
+            padding: EdgeInsetsDirectional.only(top: 9, end: 10),
+            child: Icon(Icons.circle, size: 7, color: cobalt),
+          ),
+          Expanded(child: Text(text, style: body(15))),
+        ]),
+      );
+}
+
+class _Tags extends StatelessWidget {
+  const _Tags(this.tags);
+  final List<String> tags;
+
+  @override
+  Widget build(BuildContext context) => Wrap(spacing: 8, runSpacing: 8, children: [
+        for (final t in tags)
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: BoxDecoration(
+              color: const Color(0xFFE8ECFB),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Text(t, style: body(13, color: ink, weight: FontWeight.w600)),
+          ),
+      ]);
 }
