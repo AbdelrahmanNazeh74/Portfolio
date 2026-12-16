@@ -103,7 +103,7 @@ class _PhoneDeckState extends State<PhoneDeck> {
                     duration: time,
                     curve: curve,
                     left: (c.maxWidth - w) / 2 + offsetOf(i) * spread,
-                    top: 12 + offsetOf(i).abs() * 18,
+                    top: 12 + offsetOf(i).abs() * 18.0,
                     child: AnimatedOpacity(
                       duration: time,
                       opacity: offsetOf(i).abs() == 2 ? 0 : 1,
