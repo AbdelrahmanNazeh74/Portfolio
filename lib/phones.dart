@@ -131,7 +131,7 @@ class _PhoneDeckState extends State<PhoneDeck> {
             AnimatedSwitcher(
               duration: const Duration(milliseconds: 300),
               child: Text(widget.shots[_index].caption,
-                  key: ValueKey(_index), style: body(14, color: Colors.white)),
+                  key: ValueKey(_index), style: body(14, color: ink)),
             ),
           ]),
         ),
