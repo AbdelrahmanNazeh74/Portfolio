@@ -109,7 +109,7 @@ class _NavBar extends StatelessWidget {
     final width = MediaQuery.sizeOf(context).width;
     final wide = width >= desktopBreak;
     return Material(
-      color: cobalt,
+      color: sky,
       child: SafeArea(
         bottom: false,
         child: Column(children: [
@@ -118,24 +118,24 @@ class _NavBar extends StatelessWidget {
             child: Row(children: [
               Expanded(
                 child: Text(width < 420 ? 'A. Nazeh' : Profile.name,
-                    overflow: TextOverflow.ellipsis, style: display(20, color: Colors.white)),
+                    overflow: TextOverflow.ellipsis, style: display(20)),
               ),
               if (wide)
                 for (final s in sections)
                   TextButton(
                     onPressed: () => onGo(s),
-                    child: Text(s, style: body(15, color: Colors.white)),
+                    child: Text(s, style: body(15)),
                   ),
               const SizedBox(width: 8),
               FilledButton(
-                style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: cobalt),
+                style: FilledButton.styleFrom(backgroundColor: cobalt, foregroundColor: Colors.white),
                 onPressed: () => _open(Profile.cvUrl),
                 child: const Text('Download CV'),
               ),
               if (!wide)
                 PopupMenuButton<String>(
                   tooltip: 'Menu',
-                  icon: const Icon(Icons.menu, color: Colors.white),
+                  icon: const Icon(Icons.menu, color: ink),
                   onSelected: onGo,
                   itemBuilder: (_) =>
                       [for (final s in sections) PopupMenuItem(value: s, child: Text(s))],
@@ -154,7 +154,7 @@ class _NavBar extends StatelessWidget {
                 alignment: AlignmentDirectional.centerStart,
                 child: FractionallySizedBox(
                   widthFactor: progress,
-                  child: Container(height: 3, color: live),
+                  child: Container(height: 3, color: cobalt),
                 ),
               );
             },
@@ -188,7 +188,7 @@ class _Band extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      ColoredBox(color: cobalt, child: _Centered(child: child));
+      ColoredBox(color: sky, child: _Centered(child: child));
 }
 
 class _Hero extends StatelessWidget {
@@ -203,18 +203,18 @@ class _Hero extends StatelessWidget {
     final nameSize = width < phoneBreak ? 46.0 : (wide ? 80.0 : 68.0);
 
     final text = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Rise(child: Text(Profile.name, style: display(nameSize, color: Colors.white))),
+      Rise(child: Text(Profile.name, style: display(nameSize))),
       const SizedBox(height: 14),
       Rise(
         delay: 120,
-        child: Text(Profile.title, style: display(width < phoneBreak ? 22 : 28, color: live)),
+        child: Text(Profile.title, style: display(width < phoneBreak ? 22 : 28, color: cobalt)),
       ),
       const SizedBox(height: 18),
       Rise(
         delay: 220,
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 540),
-          child: Text(Profile.headline, style: body(17, color: Colors.white)),
+          child: Text(Profile.headline, style: body(17)),
         ),
       ),
       const SizedBox(height: 16),
@@ -225,7 +225,7 @@ class _Hero extends StatelessWidget {
           const SizedBox(width: 10),
           Flexible(
             child: Text('Open to new opportunities. ${Profile.location}',
-                style: body(14, color: Colors.white)),
+                style: body(14)),
           ),
         ]),
       ),
@@ -235,14 +235,14 @@ class _Hero extends StatelessWidget {
         child: Wrap(spacing: 12, runSpacing: 12, children: [
           FilledButton(
             style: FilledButton.styleFrom(
-                backgroundColor: live, foregroundColor: ink, padding: const EdgeInsets.all(20)),
+                backgroundColor: cobalt, foregroundColor: Colors.white, padding: const EdgeInsets.all(20)),
             onPressed: onWork,
             child: const Text('See my work'),
           ),
           OutlinedButton(
             style: OutlinedButton.styleFrom(
-                foregroundColor: Colors.white,
-                side: const BorderSide(color: Colors.white54),
+                foregroundColor: ink,
+                side: const BorderSide(color: cobalt),
                 padding: const EdgeInsets.all(20)),
             onPressed: onContact,
             child: const Text('Contact me'),
@@ -307,10 +307,10 @@ class _PulseState extends State<_Pulse> with SingleTickerProviderStateMixin {
           width: 10,
           height: 10,
           decoration: BoxDecoration(
-            color: live,
+            color: cobalt,
             shape: BoxShape.circle,
             boxShadow: [
-              BoxShadow(color: live.withValues(alpha: 1 - _c.value), spreadRadius: 9 * _c.value),
+              BoxShadow(color: cobalt.withValues(alpha: 1 - _c.value), spreadRadius: 9 * _c.value),
             ],
           ),
         ),
@@ -448,7 +448,7 @@ class _Card extends StatelessWidget {
             border: Border.all(color: hovered ? cobalt : line),
             boxShadow: [
               if (hovered)
-                const BoxShadow(color: Color(0x221B3FD6), blurRadius: 30, offset: Offset(0, 14)),
+                const BoxShadow(color: Color(0x2217689C), blurRadius: 30, offset: Offset(0, 14)),
             ],
           ),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -563,22 +563,22 @@ class _Contact extends StatelessWidget {
   Widget build(BuildContext context) {
     final small = MediaQuery.sizeOf(context).width < phoneBreak;
     final outline = OutlinedButton.styleFrom(
-        foregroundColor: Colors.white,
-        side: const BorderSide(color: Colors.white54),
+        foregroundColor: ink,
+        side: const BorderSide(color: cobalt),
         padding: const EdgeInsets.all(20));
     return Padding(
       padding: EdgeInsets.symmetric(vertical: small ? 56 : 88),
       child: Rise(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text("Let's build something", style: display(small ? 36 : 56, color: Colors.white)),
+          Text("Let's build something", style: display(small ? 36 : 56)),
           const SizedBox(height: 10),
           Text('Open to senior Flutter roles, remote or in Cairo.',
-              style: body(17, color: Colors.white)),
+              style: body(17)),
           const SizedBox(height: 28),
           Wrap(spacing: 12, runSpacing: 12, children: [
             FilledButton(
               style: FilledButton.styleFrom(
-                  backgroundColor: live, foregroundColor: ink, padding: const EdgeInsets.all(20)),
+                  backgroundColor: cobalt, foregroundColor: Colors.white, padding: const EdgeInsets.all(20)),
               onPressed: () => _open('mailto:${Profile.email}'),
               child: const Text('Email me'),
             ),
@@ -592,10 +592,10 @@ class _Contact extends StatelessWidget {
                 child: const Text('GitHub')),
           ]),
           const SizedBox(height: 16),
-          SelectableText(Profile.email, style: body(15, color: Colors.white)),
+          SelectableText(Profile.email, style: body(15)),
           const SizedBox(height: 32),
           Text('© ${DateTime.now().year} ${Profile.name}. Built with Flutter Web.',
-              style: body(13, color: Colors.white70)),
+              style: body(13, color: muted)),
         ]),
       ),
     );
