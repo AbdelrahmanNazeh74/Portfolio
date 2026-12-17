@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'content.dart';
+import 'menu.dart';
 import 'motion.dart';
 import 'phones.dart';
 import 'theme.dart';
@@ -132,14 +133,18 @@ class _NavBar extends StatelessWidget {
                 onPressed: () => _open(Profile.cvUrl),
                 child: const Text('Download CV'),
               ),
-              if (!wide)
-                PopupMenuButton<String>(
+              if (!wide) ...[
+                const SizedBox(width: 8),
+                IconButton(
                   tooltip: 'Menu',
-                  icon: const Icon(Icons.menu, color: ink),
-                  onSelected: onGo,
-                  itemBuilder: (_) =>
-                      [for (final s in sections) PopupMenuItem(value: s, child: Text(s))],
+                  style: IconButton.styleFrom(backgroundColor: Colors.white),
+                  icon: const Icon(Icons.menu_rounded, color: ink),
+                  onPressed: () async {
+                    final section = await showSiteMenu(context, sections);
+                    if (section != null) onGo(section);
+                  },
                 ),
+              ],
             ]),
           ),
           AnimatedBuilder(
